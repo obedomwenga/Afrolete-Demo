@@ -341,7 +341,7 @@
         <div class="canvas-container">
             <div class="video-panel">
                 <h3 class="panel-title"><i class="fas fa-video"></i> Input Video</h3>
-                <video id="inputVideo" controls></video>
+                <video id="inputVideo" controls playsinline preload="metadata"></video>
             </div>
             
             <div class="video-panel">
@@ -475,6 +475,12 @@
         // 5. Handle the video upload
         const videoInput = document.getElementById('videoInput');
         videoInput.addEventListener('change', (e) => {
+            // Stop previous playback if any
+            try { videoElement.pause(); } catch {}
+            // Revoke any previous blob URL
+            if (videoElement.src && videoElement.src.startsWith('blob:')) {
+                try { URL.revokeObjectURL(videoElement.src); } catch {}
+            }
             // Reset counters for a new video
             shotAttempts = 0;
             shotMakes = 0;
@@ -490,31 +496,63 @@
             if (file) {
                 videoElement.style.display = 'block';
                 videoElement.src = URL.createObjectURL(file);
+                // Help mobile Safari/Chrome autoplay after user gesture
+                videoElement.muted = true;
             }
 
-            videoElement.onloadeddata = () => {
+            videoElement.onloadedmetadata = () => {
                 // Resize canvas to match video dimensions
                 canvasElement.width = videoElement.videoWidth;
                 canvasElement.height = videoElement.videoHeight;
-
-                // Start processing the video with the AI!
-                pose.send({ image: videoElement });
+                // Start playback to drive frame callbacks
+                const playPromise = videoElement.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.catch(() => {/* user may need to hit play */});
+                }
             };
         });
 
-        // 6. Process each frame of the video
-        videoElement.addEventListener('play', () => {
-            let lastTime = -1;
-            function processFrame() {
-                if (videoElement.currentTime !== lastTime) {
-                    lastTime = videoElement.currentTime;
-                    pose.send({ image: videoElement });
-                }
-                if (!videoElement.paused && !videoElement.ended) {
-                    requestAnimationFrame(processFrame);
-                }
+        // 6. Process each frame of the video with backpressure
+        let isSendingToPose = false;
+        function processFrameFallback() {
+            if (videoElement.paused || videoElement.ended) return;
+            if (!isSendingToPose) {
+                isSendingToPose = true;
+                Promise.resolve(pose.send({ image: videoElement }))
+                    .catch(() => {})
+                    .finally(() => { isSendingToPose = false; });
             }
-            requestAnimationFrame(processFrame);
+            requestAnimationFrame(processFrameFallback);
+        }
+
+        function processVideoFrame() {
+            if (videoElement.paused || videoElement.ended) return;
+            if (!isSendingToPose) {
+                isSendingToPose = true;
+                Promise.resolve(pose.send({ image: videoElement }))
+                    .catch(() => {})
+                    .finally(() => { isSendingToPose = false; });
+            }
+            if (typeof videoElement.requestVideoFrameCallback === 'function') {
+                videoElement.requestVideoFrameCallback(() => processVideoFrame());
+            } else {
+                requestAnimationFrame(processFrameFallback);
+            }
+        }
+
+        videoElement.addEventListener('play', () => {
+            if (typeof videoElement.requestVideoFrameCallback === 'function') {
+                videoElement.requestVideoFrameCallback(() => processVideoFrame());
+            } else {
+                requestAnimationFrame(processFrameFallback);
+            }
+        });
+
+        videoElement.addEventListener('pause', () => {
+            // let loop naturally stop; guard prevents extra sends
+        });
+        videoElement.addEventListener('ended', () => {
+            // let loop naturally stop
         });
 
         // 7. Simple button to let the user mark a shot as a make (for the demo)
