@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Afrolete BBall AI Demo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4a00e0;
+            --secondary: #8e2de2;
+            --accent: #00c9ff;
+            --dark: #121212;
+            --darker: #0a0a0a;
+            --light: #f8f9fa;
+            --success: #00c853;
+            --warning: #ffab00;
+            --card-bg: #1e1e2f;
+            --card-border: #2a2a3a;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--light);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .logo-icon {
+            font-size: 2.5rem;
+            color: var(--accent);
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(to right, var(--accent) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0b0;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        .upload-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            text-align: center;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            animation: slideUp 0.8s ease-out;
+        }
+        
+        .upload-label {
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        
+        .file-input-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        
+        #videoInput {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-input-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 28px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(78, 0, 224, 0.4);
+        }
+        
+        .file-input-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(78, 0, 224, 0.6);
+        }
+        
+        .canvas-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 40px;
+            animation: fadeIn 1.2s ease-out;
+        }
+        
+        .video-panel {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            flex: 1;
+            min-width: 300px;
+            max-width: 500px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .video-panel:hover {
+            transform: translateY(-5px);
+        }
+        
+        .panel-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #inputVideo, #outputCanvas {
+            width: 100%;
+            border-radius: 12px;
+            background: #000;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+        
+        #inputVideo {
+            display: none;
+        }
+        
+        #results {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            margin-top: 20px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            animation: slideUp 1s ease-out;
+        }
+        
+        .results-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            text-align: center;
+            color: var(--accent);
+        }
+        
+        .metrics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #2c2c44 0%, #232337 100%);
+            padding: 20px;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 10px 0;
+            background: linear-gradient(to right, var(--accent), var(--primary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .metric-label {
+            color: #a0a0b0;
+            font-size: 1.1rem;
+        }
+        
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 32px;
+            background: linear-gradient(to right, var(--success), #00e676);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 200, 83, 0.4);
+            margin: 0 auto;
+            display: none;
+        }
+        
+        .action-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 200, 83, 0.6);
+        }
+        
+        .instructions {
+            text-align: center;
+            margin-top: 15px;
+            color: #a0a0b0;
+            font-style: italic;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .canvas-container {
+                flex-direction: column;
+            }
+            
+            .video-panel {
+                width: 100%;
+            }
+            
+            .metrics {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-basketball-ball logo-icon"></i>
+                <h1>Afrolete Basketball Analyzer</h1>
+            </div>
+            <p class="subtitle">Upload a video of basketball training to get AI-powered performance insights. Track shots, analyze form, and measure jump height.</p>
+        </header>
+        
+        <div class="upload-container">
+            <span class="upload-label">Select a video to analyze</span>
+            <div class="file-input-container">
+                <button class="file-input-button">
+                    <i class="fas fa-upload"></i> Choose Video File
+                </button>
+                <input type="file" id="videoInput" accept="video/*">
+            </div>
+            <p class="instructions">Supported formats: MP4, MOV, AVI. For best results, use a side-view video of a player taking jump shots.</p>
+        </div>
+        
+        <div class="canvas-container">
+            <div class="video-panel">
+                <h3 class="panel-title"><i class="fas fa-video"></i> Input Video</h3>
+                <video id="inputVideo" controls></video>
+            </div>
+            
+            <div class="video-panel">
+                <h3 class="panel-title"><i class="fas fa-robot"></i> AI Analysis (Pose Tracking)</h3>
+                <canvas id="outputCanvas" width="400" height="225"></canvas>
+            </div>
+        </div>
+
+        <div id="results">
+            <h2 class="results-title">Performance Insights</h2>
+            
+            <div class="metrics">
+                <div class="metric-card">
+                    <i class="fas fa-basketball-ball" style="font-size: 2rem; color: var(--accent);"></i>
+                    <div class="metric-value" id="shotCount">0</div>
+                    <div class="metric-label">Shot Attempts</div>
+                </div>
+                
+                <div class="metric-card">
+                    <i class="fas fa-bullseye" style="font-size: 2rem; color: var(--success);"></i>
+                    <div class="metric-value" id="makeCount">0</div>
+                    <div class="metric-label">Shot Makes</div>
+                </div>
+                
+                <div class="metric-card">
+                    <i class="fas fa-arrow-up" style="font-size: 2rem; color: var(--warning);"></i>
+                    <div class="metric-value" id="jumpHeight">0"</div>
+                    <div class="metric-label">Avg Jump Height</div>
+                </div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button id="markMakeBtn" class="action-button">
+                    <i class="fas fa-plus-circle"></i> Mark Shot as MAKE
+                </button>
+            </div>
+            
+            <p class="instructions" id="makeInstructions">After analysis, click the button above to mark successful shots.</p>
+        </div>
+        
+        <div class="footer">
+            <p>Powered by Afrolete AI Technology | Elevating African Sports to the Global Stage</p>
+        </div>
+    </div>
+
+    <!-- Import MediaPipe Pose library -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    
+    <!-- Our own code -->
+    <script>
+        // Get all our HTML elements
+        const videoElement = document.getElementById('inputVideo');
+        const canvasElement = document.getElementById('outputCanvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const shotCountElement = document.getElementById('shotCount');
+        const makeCountElement = document.getElementById('makeCount');
+        const jumpHeightElement = document.getElementById('jumpHeight');
+        const markMakeButton = document.getElementById('markMakeBtn');
+        const makeInstructions = document.getElementById('makeInstructions');
+
+        // Variables to store our results
+        let shotAttempts = 0;
+        let shotMakes = 0;
+        let jumpHeights = [];
+        let lastHipY = null;
+        let isJumping = false;
+
+        // 1. Initialize the MediaPipe Pose model
+        const pose = new Pose({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+            }
+        });
+
+        pose.setOptions({
+            modelComplexity: 1,
+            smoothLandmarks: true,
+            enableSegmentation: false,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        // 2. This function runs every time the AI has a new result
+        pose.onResults(onPoseResults);
+
+        // 3. Function to handle the pose results
+        function onPoseResults(results) {
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            
+            // Draw the pose landmarks on the canvas
+            if (results.poseLandmarks) {
+                drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, { color: '#00FF00', lineWidth: 4 });
+                drawLandmarks(canvasCtx, results.poseLandmarks, { color: '#FF0000', lineWidth: 2, radius: 3 });
+
+                // --- CORE AI LOGIC ---
+                // Get the Y coordinate of the left hip (landmark 23)
+                const leftHip = results.poseLandmarks[23];
+                if (leftHip) {
+                    analyzeMovement(leftHip.y);
+                }
+            }
+            canvasCtx.restore();
+        }
+
+        // 4. Function to analyze movement for jumps and shots
+        function analyzeMovement(currentHipY) {
+            // Detect a JUMP (hip moves up rapidly)
+            if (lastHipY !== null) {
+                // If hip moves up significantly, we're jumping
+                if (currentHipY < lastHipY - 0.02 && !isJumping) { 
+                    isJumping = true;
+                    jumpHeights.push((lastHipY - currentHipY) * 100); // Simple proxy for jump height
+                    console.log("Jump detected!");
+                }
+                // If hip moves back down, jump is over
+                if (currentHipY > lastHipY + 0.01 && isJumping) { 
+                    isJumping = false;
+                    // A jump often coincides with a shot attempt
+                    shotAttempts++;
+                    shotCountElement.textContent = shotAttempts;
+                    console.log("Shot attempt logged!");
+                }
+            }
+            lastHipY = currentHipY;
+        }
+
+        // 5. Handle the video upload
+        const videoInput = document.getElementById('videoInput');
+        videoInput.addEventListener('change', (e) => {
+            // Reset counters for a new video
+            shotAttempts = 0;
+            shotMakes = 0;
+            jumpHeights = [];
+            lastHipY = null;
+            shotCountElement.textContent = "0";
+            makeCountElement.textContent = "0";
+            jumpHeightElement.textContent = '0"';
+            markMakeButton.style.display = 'inline-flex';
+            makeInstructions.style.display = 'block';
+
+            const file = e.target.files[0];
+            if (file) {
+                videoElement.style.display = 'block';
+                videoElement.src = URL.createObjectURL(file);
+            }
+
+            videoElement.onloadeddata = () => {
+                // Resize canvas to match video dimensions
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+
+                // Start processing the video with the AI!
+                pose.send({ image: videoElement });
+            };
+        });
+
+        // 6. Process each frame of the video
+        videoElement.addEventListener('play', () => {
+            let lastTime = -1;
+            function processFrame() {
+                if (videoElement.currentTime !== lastTime) {
+                    lastTime = videoElement.currentTime;
+                    pose.send({ image: videoElement });
+                }
+                if (!videoElement.paused && !videoElement.ended) {
+                    requestAnimationFrame(processFrame);
+                }
+            }
+            requestAnimationFrame(processFrame);
+        });
+
+        // 7. Simple button to let the user mark a shot as a make (for the demo)
+        markMakeButton.addEventListener('click', () => {
+            shotMakes++;
+            makeCountElement.textContent = shotMakes;
+            // Calculate average jump height when done
+            if (jumpHeights.length > 0) {
+                const avgJump = (jumpHeights.reduce((a, b) => a + b, 0) / jumpHeights.length).toFixed(1);
+                jumpHeightElement.textContent = `${avgJump}"`;
+            }
+        });
+    </script>
+</body>
+</html>
